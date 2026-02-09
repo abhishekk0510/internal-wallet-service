@@ -1,42 +1,62 @@
-# Internal Wallet Service (Java 21 + PostgreSQL 16.3)
+# Internal Wallet Service
 
-## Run (local PostgreSQL)
-1) Create DB/user (example):
-```sql
-CREATE DATABASE walletdb;
-CREATE USER wallet WITH PASSWORD 'wallet';
-GRANT ALL PRIVILEGES ON DATABASE walletdb TO wallet;
-```
+A Spring Boot–based internal wallet system that supports multiple asset types,
+ledger-based accounting, idempotent transactions, and concurrency-safe balance updates.
 
-2) Configure DB in `src/main/resources/application.yml` OR set env vars:
+This project is built as part of a backend assignment and is designed to be
+simple to run locally, with no paid services required.
+
+---
+
+## Tech Stack
+
+- Java 21
+- Spring Boot
+- PostgreSQL 16
+- Flyway (DB migrations & seed data)
+- Swagger / OpenAPI
+- Maven
+- Docker (optional, for DB)
+
+---
+
+## Key Features
+
+- Wallet balances per user and asset (GOLD, DIAMONDS, POINTS)
+- Transaction types:
+  - Topup
+  - Bonus
+  - Spend
+- Double-entry ledger system:
+  - Each transaction creates one ledger entry and two postings (debit + credit)
+- Idempotency using `Idempotency-Key` header to prevent duplicate processing
+- Concurrency-safe balance updates using row-level locking
+- Swagger UI for API testing
+- Automatic database migrations and seed data using Flyway
+
+---
+
+## High-Level Design
+
+- **Wallet** represents an owner (USER or SYSTEM)
+- **Account** represents a wallet + asset combination
+- **account_balance** stores the current balance
+- **ledger_entry** stores transaction metadata
+- **ledger_posting** stores debit/credit entries
+- **idempotency_record** ensures retry-safe operations
+
+All monetary changes are applied through the ledger to ensure correctness and auditability.
+
+---
+
+## How to Run (Fastest Way – Docker DB)
+
+### Prerequisites
+- Java 21
+- Maven
+- Docker
+
+### Steps
 ```bash
-export DB_URL=jdbc:postgresql://localhost:5432/walletdb
-export DB_USER=wallet
-export DB_PASSWORD=wallet
-```
-
-3) Start:
-```bash
-mvn clean spring-boot:run
-```
-
-Health:
-- http://localhost:8080/actuator/health
-
-## Seeded Users
-- Alice: aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
-- Bob: bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb
-
-## Example calls
-Balances:
-```bash
-curl http://localhost:8080/api/v1/wallets/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/balances
-```
-
-Topup:
-```bash
-curl -X POST http://localhost:8080/api/v1/transactions/topup \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: topup-001" \
-  -d '{"userId":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","assetCode":"GOLD","amount":25,"paymentRef":"PAY_123"}'
-```
+docker compose up -d
+mvn spring-boot:run
